@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Štátnica – Bezpečnosť IKS – Tréner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+    min-height: 100vh;
+    color: #e0e0e0;
+    padding: 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  h1 {
+    font-size: 2em;
+    margin-bottom: 10px;
+    color: #ffd166;
+  }
+  .subtitle { color: #a0a0a0; font-size: 0.95em; }
+  .mode-selector {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .mode-btn {
+    padding: 12px 24px;
+    border: 2px solid #ffd166;
+    background: transparent;
+    color: #ffd166;
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 1em;
+    transition: all 0.2s;
+  }
+  .mode-btn:hover { background: rgba(255, 209, 102, 0.1); }
+  .mode-btn.active {
+    background: #ffd166;
+    color: #0f2027;
+    font-weight: 600;
+  }
+  .topic-filter {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .topic-filter select {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid #4a6572;
+    background: #1a2a33;
+    color: #e0e0e0;
+    font-size: 0.95em;
+    cursor: pointer;
+  }
+  .stats {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .stat-item { font-size: 0.95em; }
+  .stat-value { color: #ffd166; font-weight: 700; font-size: 1.2em; margin-left: 6px; }
+
+  /* QUIZ MODE */
+  .quiz-card {
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(10px);
+    border-radius: 14px;
+    padding: 28px;
+    border: 1px solid rgba(255,255,255,0.1);
+    animation: fadeIn 0.4s ease;
+  }
+  .question-topic {
+    color: #06d6a0;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .question-text {
+    font-size: 1.25em;
+    margin-bottom: 24px;
+    line-height: 1.5;
+    color: #f0f0f0;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option {
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,255,255,0.1);
+    color: #e0e0e0;
+    padding: 14px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1em;
+    text-align: left;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+  .option:hover:not(.disabled) {
+    background: rgba(255,255,255,0.12);
+    border-color: #ffd166;
+    transform: translateX(4px);
+  }
+  .option.correct {
+    background: rgba(6, 214, 160, 0.25);
+    border-color: #06d6a0;
+    color: #fff;
+  }
+  .option.wrong {
+    background: rgba(239, 71, 111, 0.25);
+    border-color: #ef476f;
+    color: #fff;
+  }
+  .option.disabled { cursor: default; }
+  .option-letter {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    text-align: center;
+    line-height: 28px;
+    margin-right: 12px;
+    font-weight: 700;
+    font-size: 0.9em;
+  }
+  .option.correct .option-letter { background: #06d6a0; }
+  .option.wrong .option-letter { background: #ef476f; }
+  .feedback {
+    margin-top: 20px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 0.95em;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; animation: fadeIn 0.3s ease; }
+  .feedback.correct { background: rgba(6, 214, 160, 0.15); border-left: 4px solid #06d6a0; }
+  .feedback.wrong { background: rgba(239, 71, 111, 0.15); border-left: 4px solid #ef476f; }
+  .next-btn {
+    margin-top: 20px;
+    padding: 12px 28px;
+    background: #ffd166;
+    color: #0f2027;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: 600;
+    display: none;
+    transition: all 0.2s;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: #ffba08; transform: translateY(-2px); }
+
+  /* FLASHCARD MODE */
+  .flashcard-container {
+    perspective: 1200px;
+    height: 400px;
+    margin-bottom: 20px;
+  }
+  .flashcard {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s;
+    cursor: pointer;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .card-side {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .card-front {
+    background: linear-gradient(135deg, rgba(255, 209, 102, 0.15), rgba(255, 186, 8, 0.08));
+  }
+  .card-back {
+    background: linear-gradient(135deg, rgba(6, 214, 160, 0.15), rgba(7, 187, 137, 0.08));
+    transform: rotateY(180deg);
+  }
+  .card-topic {
+    color: #06d6a0;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .card-label {
+    font-size: 0.8em;
+    color: #a0a0a0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  .card-content {
+    font-size: 1.1em;
+    line-height: 1.6;
+    flex: 1;
+  }
+  .card-content strong { color: #ffd166; }
+  .card-hint {
+    margin-top: auto;
+    text-align: center;
+    color: #888;
+    font-size: 0.85em;
+    padding-top: 10px;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .control-btn {
+    padding: 10px 22px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #e0e0e0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95em;
+    transition: all 0.2s;
+  }
+  .control-btn:hover { background: rgba(255,255,255,0.18); }
+  .control-btn.primary {
+    background: #ffd166;
+    color: #0f2027;
+    font-weight: 600;
+    border-color: #ffd166;
+  }
+  .control-btn.primary:hover { background: #ffba08; }
+
+  ul, ol { margin-left: 22px; margin-top: 8px; }
+  li { margin-bottom: 4px; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.5em; }
+    .quiz-card { padding: 18px; }
+    .question-text { font-size: 1.05em; }
+    .flashcard-container { height: 500px; }
+    .card-side { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Štátnica – Bezpečnosť IKS</h1>
+    <div class="subtitle">Tréner otázok podľa okruhov 4.1 – 4.10</div>
+  </header>
+
+  <div class="mode-selector">
+    <button class="mode-btn active" data-mode="quiz" onclick="switchMode('quiz')">Kvíz (4 možnosti)</button>
+    <button class="mode-btn" data-mode="flashcard" onclick="switchMode('flashcard')">Karty (otvorené otázky)</button>
+  </div>
+
+  <div class="topic-filter">
+    <label for="topicSelect" style="margin-right: 8px; color: #a0a0a0;">Filter okruhu:</label>
+    <select id="topicSelect" onchange="filterChanged()">
+      <option value="all">Všetky okruhy</option>
+      <option value="4.1">4.1 Základné princípy</option>
+      <option value="4.2">4.2 Kryptografia</option>
+      <option value="4.3">4.3 Identifikácia a autentifikácia</option>
+      <option value="4.4">4.4 Kontrola prístupu a modely</option>
+      <option value="4.5">4.5 Škodlivý kód a programová bezpečnosť</option>
+      <option value="4.6">4.6 Bezpečnosť OS</option>
+      <option value="4.7">4.7 Bezpečnosť databáz</option>
+      <option value="4.8">4.8 Sieťová bezpečnosť</option>
+      <option value="4.9">4.9 Webová bezpečnosť</option>
+      <option value="4.10">4.10 Forenzná analýza</option>
+    </select>
+  </div>
+
+  <div class="stats" id="quizStats">
+    <div class="stat-item">Otázka:<span class="stat-value" id="qNum">0/0</span></div>
+    <div class="stat-item">Správne:<span class="stat-value" id="qCorrect">0</span></div>
+    <div class="stat-item">Nesprávne:<span class="stat-value" id="qWrong">0</span></div>
+    <div class="stat-item">Úspešnosť:<span class="stat-value" id="qPct">0%</span></div>
+  </div>
+
+  <div class="stats" id="flashStats" style="display:none">
+    <div class="stat-item">Karta:<span class="stat-value" id="cardNum">0/0</span></div>
+    <div class="stat-item">Prezerané:<span class="stat-value" id="cardSeen">0</span></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizView">
+    <div class="quiz-card">
+      <div class="question-topic" id="qTopic"></div>
+      <div class="question-text" id="qText"></div>
+      <div class="options" id="qOptions"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Ďalšia otázka →</button>
+    </div>
+  </div>
+
+  <!-- FLASHCARD -->
+  <div id="flashView" style="display:none">
+    <div class="flashcard-container">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="card-side card-front">
+          <div class="card-topic" id="cardTopic"></div>
+          <div class="card-label">Otázka</div>
+          <div class="card-content" id="cardQuestion"></div>
+          <div class="card-hint">Klikni na kartu, ak chceš vidieť odpoveď</div>
+        </div>
+        <div class="card-side card-back">
+          <div class="card-topic" id="cardTopicBack"></div>
+          <div class="card-label">Odpoveď</div>
+          <div class="card-content" id="cardAnswer"></div>
+          <div class="card-hint">Klikni na kartu pre návrat k otázke</div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="control-btn primary" onclick="nextCard()">Náhodná ďalšia karta →</button>
+      <button class="control-btn" onclick="resetFlashcards()">Reset karty</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== DATA ======
+const QUIZ_QUESTIONS = [
+  // 4.1 Základné princípy
+  { topic: "4.1", q: "Čo predstavuje CIA triáda v počítačovej bezpečnosti?", options: ["Confidentiality, Integrity, Availability", "Control, Identity, Authentication", "Cryptography, Integrity, Authorization", "Confidentiality, Identification, Accessibility"], correct: 0, exp: "CIA = Confidentiality (dôvernosť), Integrity (integrita), Availability (dostupnosť) – 3 základné ciele bezpečnosti." },
+  { topic: "4.1", q: "Čo znamená 'R' v STRIDE?", options: ["Risk", "Repudiation", "Replay", "Reverse Engineering"], correct: 1, exp: "R = Repudiation (popretie akcií); rieši sa cez audit logy a digitálne podpisy." },
+  { topic: "4.1", q: "Ktorý z nasledujúcich NIE je súčasťou STRIDE?", options: ["Spoofing", "Tampering", "Repudiation", "Sandbox"], correct: 3, exp: "STRIDE = Spoofing, Tampering, Repudiation, Information Disclosure, DoS, Elevation of Privilege. Sandbox nie je hrozba, ale obrana." },
+  { topic: "4.1", q: "Kerckhoffsov princíp hovorí, že:", options: ["Algoritmy musia byť proprietárne", "Bezpečnosť závisí len od utajenia kľúča, nie algoritmu", "Bezpečnosť závisí od utajenia algoritmu", "Kľúče sa nesmú vymieňať"], correct: 1, exp: "Bezpečnosť kryptografického systému nesmie závisieť od utajenia algoritmu – ten môže byť verejne známy. Tajný musí byť len kľúč." },
+  { topic: "4.1", q: "Princíp Defense in Depth znamená:", options: ["Šifrovanie do hĺbky", "Viaceré vrstvy obrany", "Hlboké analyzovanie hrozieb", "Skenovanie do hĺbky disku"], correct: 1, exp: "Použijeme viacero ochranných vrstiev (firewall + IDS + šifrovanie + audit), aby zlyhanie jednej nezničilo celú ochranu." },
+  { topic: "4.1", q: "Aktívny útok je taký, ktorý:", options: ["Iba pasívne odpočúva", "Mení stav systému alebo dáta", "Neexistuje", "Trvá viac ako hodinu"], correct: 1, exp: "Aktívny útok mení stav (modifikácia, vloženie malvéru). Pasívny len odpočúva." },
+  { topic: "4.1", q: "Ransomware narúša ktoré vlastnosti CIA?", options: ["Iba dôvernosť", "Iba dostupnosť", "Všetky tri vlastnosti CIA", "Iba integritu"], correct: 2, exp: "Dôvernosť (útočník vidí dáta), Integrita (šifrovaním ich zmení), Dostupnosť (obeť k nim nemá prístup)." },
+
+  // 4.2 Kryptografia
+  { topic: "4.2", q: "Aký je hlavný cieľ symetrického šifrovania v porovnaní s asymetrickým?", options: ["Vyššia bezpečnosť", "Rýchlosť (~100 000× rýchlejšie)", "Lepšia distribúcia kľúčov", "Digitálny podpis"], correct: 1, exp: "Symetrické je rádovo rýchlejšie. Asymetrické sa preto používa len na výmenu kľúča." },
+  { topic: "4.2", q: "Koľko kľúčov potrebuje 6 ľudí pre symetrické šifrovanie?", options: ["6", "12", "15", "30"], correct: 2, exp: "Vzorec n(n-1)/2 → 6·5/2 = 15. Každý pár potrebuje vlastný kľúč." },
+  { topic: "4.2", q: "Ktorý mód blokovej šifry je nebezpečný (vzory zostávajú viditeľné)?", options: ["GCM", "CBC", "ECB", "CTR"], correct: 2, exp: "ECB šifruje každý blok samostatne, rovnaké bloky → rovnaký ciphertext. Vidno vzory (slávny ECB tučniak)." },
+  { topic: "4.2", q: "Čo je digitálny podpis?", options: ["Verejný kľúč zašifrovaný súkromným", "Hash správy zašifrovaný súkromným kľúčom odosielateľa", "Hash zašifrovaný verejným kľúčom príjemcu", "Symetrický kľúč zašifrovaný hashom"], correct: 1, exp: "Hash sa zašifruje súkromným kľúčom odosielateľa. Príjemca overí verejným kľúčom a porovná hash." },
+  { topic: "4.2", q: "Salt v hashovaní hesiel slúži na:", options: ["Zrýchlenie hashovania", "Ochranu pred rainbow table útokmi", "Skrátenie hashu", "Identifikáciu používateľa"], correct: 1, exp: "Salt znemožňuje predpočítané útoky a zaručí, že dvaja používatelia s rovnakým heslom majú rôzne hashe." },
+  { topic: "4.2", q: "Diffie-Hellman algoritmus slúži na:", options: ["Šifrovanie veľkých dát", "Vytvorenie digitálneho podpisu", "Bezpečnú výmenu kľúča cez nezabezpečený kanál", "Hashovanie hesiel"], correct: 2, exp: "DH umožní dohodnúť spoločný kľúč bez toho, aby ho strany kedy poslali. Útočník vidí len verejné hodnoty, ale nemôže odvodiť tajné." },
+  { topic: "4.2", q: "Perfect Forward Secrecy zabezpečuje, že:", options: ["Heslá sú vždy v bezpečí", "Kompromitácia dlhodobého kľúča neumožní dešifrovať staré relácie", "Symetrické šifrovanie je nikdy prelomené", "Certifikát nemôže expirovať"], correct: 1, exp: "Pre každú reláciu sa generuje ephemeral DH kľúč – aj keď útočník neskôr získa serverov súkromný kľúč, staré relácie zostanú bezpečné." },
+  { topic: "4.2", q: "MAC (Message Authentication Code) overuje:", options: ["Identitu siete", "Integritu a autenticitu správy pomocou zdieľaného kľúča", "MAC adresu sieťovej karty", "Veľkosť bufferu"], correct: 1, exp: "MAC = krátky kód pripojený k správe, vypočítaný so zdieľaným tajným kľúčom. Príjemca ho prepočíta a porovná." },
+  { topic: "4.2", q: "Hlavná výhoda asymetrického šifrovania je:", options: ["Rýchlosť", "Nevyžaduje bezpečnú výmenu tajného kľúča", "Menšia veľkosť kľúčov", "Jednoduchosť algoritmu"], correct: 1, exp: "Pri asymetrickom šifrovaní stačí publikovať verejný kľúč. Súkromný nikdy neopustí vlastníka." },
+
+  // 4.3 Identifikácia a autentifikácia
+  { topic: "4.3", q: "Aký je rozdiel medzi autentifikáciou a autorizáciou?", options: ["Žiadny, sú to synonymá", "Autentifikácia overuje identitu, autorizácia určuje práva", "Autentifikácia určuje práva, autorizácia overuje identitu", "Autentifikácia je pre používateľov, autorizácia pre systémy"], correct: 1, exp: "Autentifikácia = kto si. Autorizácia = čo môžeš robiť. Príklad: karta otvorí dvere (auth), ale len na 2. poschodí (authz)." },
+  { topic: "4.3", q: "MFA znamená:", options: ["Multiple Factor Access", "Multi-Factor Authentication", "Mandatory File Authentication", "Modified Forward Algorithm"], correct: 1, exp: "Kombinácia ≥2 faktorov z rôznych kategórií (čo viem + čo mám + čo som)." },
+  { topic: "4.3", q: "Ktorý zo zoznamu je biometrický faktor (statická biometria)?", options: ["Heslo", "Smart karta", "Odtlačok prsta", "PIN kód"], correct: 2, exp: "Statická biometria: odtlačky, dúhovka, tvár, geometria ruky. Dynamická: hlas, podpis." },
+  { topic: "4.3", q: "Aký útok cieli na uložený hash hesiel pomocou predpočítaných tabuliek?", options: ["Brute force", "Rainbow table attack", "SQL injection", "Man-in-the-middle"], correct: 1, exp: "Rainbow tables = predpočítané tabuľky hash → heslo. Ochrana: salt + pomalé hashovacie funkcie." },
+  { topic: "4.3", q: "OAuth 2.0 slúži primárne na:", options: ["Autentifikáciu", "Autorizáciu prístupu k zdrojom (delegovaný prístup)", "Šifrovanie e-mailov", "DNS routing"], correct: 1, exp: "OAuth = autorizácia (delegovaný access token). Pre autentifikáciu existuje OpenID Connect (OIDC) ako nadstavba OAuth." },
+  { topic: "4.3", q: "Kerberos používa:", options: ["Asymetrické šifrovanie", "Tickety a symetrické šifrovanie cez KDC", "Bluetooth", "HTTP cookies"], correct: 1, exp: "KDC (Key Distribution Center) vydáva tickety. Hlavná aplikácia: Microsoft Active Directory." },
+  { topic: "4.3", q: "FIDO2/WebAuthn umožňuje:", options: ["Passwordless autentifikáciu pomocou HW kľúča / biometrie", "Iba šifrovanie diskov", "Tunelovanie premávky", "Optimalizáciu DB"], correct: 0, exp: "Verejný kľúč na serveri, súkromný v zariadení. Server pošle výzvu, zariadenie ju podpíše. Odolné voči phishingu." },
+
+  // 4.4 Kontrola prístupu
+  { topic: "4.4", q: "Bell-LaPadula model sa primárne zameriava na:", options: ["Integritu", "Dôvernosť", "Dostupnosť", "Autentifikáciu"], correct: 1, exp: "BLP = ochrana dôvernosti (vojenské/vládne systémy)." },
+  { topic: "4.4", q: "Pravidlo 'No Write Down' v Bell-LaPadula znamená:", options: ["Používateľ nemôže čítať vyššie", "Používateľ nemôže zapisovať na nižšiu úroveň", "Používateľ nemôže mazať dáta", "Žiadne zápisy nie sú povolené"], correct: 1, exp: "Top Secret subjekt nemôže zapísať do Unclassified objektu – ochrana pred leakom." },
+  { topic: "4.4", q: "BIBA model sa zameriava na:", options: ["Dôvernosť", "Integritu", "Dostupnosť", "Autorizáciu"], correct: 1, exp: "BIBA = opak BLP, chráni integritu pred poškodením z nedôveryhodných zdrojov." },
+  { topic: "4.4", q: "ABAC je založené na:", options: ["Rolách", "Atribútoch subjektu, objektu a kontextu", "Zoznamoch prístupov", "Bezpečnostných labeloch"], correct: 1, exp: "Príklad: 'Lekár môže čítať záznam, ak je v rovnakej nemocnici a počas pracovných hodín.'" },
+  { topic: "4.4", q: "Aké sú 3 vlastnosti referenčného monitora?", options: ["Rýchlosť, jednoduchosť, šifrovanie", "Úplnosť, izolovanosť, overiteľnosť", "Detekcia, prevencia, odozva", "DAC, MAC, RBAC"], correct: 1, exp: "Complete mediation (kontroluje VŠETKY prístupy), tamperproof (nemodifikovateľný), verifiable (jednoduchý na overenie)." },
+  { topic: "4.4", q: "TOCTOU (Time Of Check To Time Of Use) je:", options: ["Šifrovací algoritmus", "Race condition pri overovaní vs. použití zdroja", "Databázová transakcia", "Sieťový protokol"], correct: 1, exp: "Stav sa zmení medzi overením a použitím – útočník vymení súbor za symlink po check, pred open." },
+  { topic: "4.4", q: "DAC znamená:", options: ["Direct Access Control", "Discretionary Access Control (vlastník rozhoduje)", "Database Access Control", "Defensive Access Control"], correct: 1, exp: "DAC = vlastník objektu rozhoduje, kto má prístup (UNIX súborové práva)." },
+
+  // 4.5 Škodlivý kód
+  { topic: "4.5", q: "Aký je rozdiel medzi vírusom a červom?", options: ["Žiadny", "Vírus potrebuje hostiteľa a akciu používateľa, červ sa šíri sám cez sieť", "Vírus je nový, červ starý", "Červ je vždy škodlivejší"], correct: 1, exp: "Vírus = parazit, pripája sa k súborom, vyžaduje spustenie. Červ = samostatný program, šíri sa sám." },
+  { topic: "4.5", q: "Buffer overflow vzniká, keď:", options: ["Disk je plný", "Vstup presahuje veľkosť alokovaného bufferu", "RAM je plná", "Sieť je preťažená"], correct: 1, exp: "Vstup prepíše susednú pamäť vrátane návratovej adresy → útočník presmeruje exekúciu na shellcode." },
+  { topic: "4.5", q: "Shellcode je:", options: ["Bezpečnostný skript", "Strojový kód vložený útočníkom pri exploite", "Shell príkaz", "Konfiguračný súbor"], correct: 1, exp: "Špecifický pre architektúru a OS – vykoná akciu útočníka (otvorenie shellu, backdoor)." },
+  { topic: "4.5", q: "ASLR znamená:", options: ["Application Security Layer Routing", "Address Space Layout Randomization", "Anti-Spyware Logic Resolver", "Advanced Security Layer Reset"], correct: 1, exp: "Náhodné usporiadanie pamäte → útočník nevie predpovedať, kam ukázať návratovú adresu." },
+  { topic: "4.5", q: "Stack canary funguje tak, že:", options: ["Šifruje zásobník", "Detekuje prepísanie zásobníka ochrannou hodnotou", "Komprimuje zásobník", "Spomalí program"], correct: 1, exp: "Hodnota umiestnená pred return adresou. Pri návrate z funkcie sa overí – ak je zmenená, OS terminuje proces." },
+  { topic: "4.5", q: "Zero-day zraniteľnosť je:", options: ["Stará chyba opravená pred rokmi", "Zraniteľnosť bez známej záplaty", "Útok bez efektu", "Backup z minulého dňa"], correct: 1, exp: "Vývojár má 'nula dní' na opravu – útočník vie skôr ako on. Cenné na čiernom trhu." },
+  { topic: "4.5", q: "APT je:", options: ["Aplikačný protokol", "Pokročilý, dlhodobý cielený útok (často štátom sponzorovaný)", "Antivírus", "Šifrovací algoritmus"], correct: 1, exp: "Príklady: Stuxnet (Irán), SolarWinds. Mesiace až roky tichého pôsobenia." },
+  { topic: "4.5", q: "Polymorphic malware:", options: ["Šifruje pevné disky", "Mení svoj kód pri replikácii, aby obišiel signatúrový AV", "Je hardvérový", "Beží len v sandboxe"], correct: 1, exp: "Mení šifrovanie/obfuskáciu, ale jadro zostáva. Metamorphic ide ďalej – prepisuje sám seba." },
+  { topic: "4.5", q: "Sandbox je:", options: ["Šifrovacie zariadenie", "Izolované prostredie s obmedzenými oprávneniami", "Databáza vírusov", "Sieťový protokol"], correct: 1, exp: "Kód v sandboxe nemôže ovplyvniť okolitý systém. Pri ukončení sa stav zmaže. Použitie: prehliadače, mobilné app." },
+
+  // 4.6 OS
+  { topic: "4.6", q: "Page fault nastáva keď:", options: ["Program padne", "Proces žiada stránku pamäte, ktorá nie je v RAM", "Disk je plný", "CPU sa prehreje"], correct: 1, exp: "OS musí načítať stránku z disku do RAM → veľmi pomalé." },
+  { topic: "4.6", q: "TPM (Trusted Platform Module) je:", options: ["Antivírusový program", "Hardvérový čip pre bezpečné kryptografické operácie", "Sieťový protokol", "Databázový systém"], correct: 1, exp: "Generuje a uchováva kľúče mimo OS. Používa sa pre BitLocker, LUKS, Measured Boot." },
+  { topic: "4.6", q: "Čo robí Secure Boot?", options: ["Skenuje vírusy", "Povolí spustenie len podpísaného bootloadera/jadra", "Šifruje swap", "Mení BIOS heslo"], correct: 1, exp: "Chráni pred bootkit a rootkit útokmi – nepodpísaný kód sa nespustí." },
+  { topic: "4.6", q: "Privilege escalation (vertikálna) je útok, pri ktorom:", options: ["Útočník stratí práva", "Obyčajný používateľ získa root/admin práva", "Mení sa fyzická adresa", "Reštartuje sa server"], correct: 1, exp: "Časté cesty: setuid programy, sudo misconfig, zraniteľnosti v kerneli." },
+  { topic: "4.6", q: "Virtuálna pamäť funguje tak, že:", options: ["Zdvojnásobí RAM", "Procesom prideľuje virtuálny adresný priestor mapovaný na fyzickú RAM/disk", "Šifruje pamäť", "Komprimuje pamäť"], correct: 1, exp: "Každý proces má ilúziu vlastného súvislého priestoru. Stránky sú v RAM alebo v swape na disku." },
+  { topic: "4.6", q: "BitLocker / LUKS / FileVault sú:", options: ["Antivírusy", "Šifrovanie celého disku (FDE)", "Sieťové firewally", "Záložné nástroje"], correct: 1, exp: "Chránia dáta v prípade krádeže notebooku. Často spolupracujú s TPM." },
+
+  // 4.7 DB
+  { topic: "4.7", q: "Inferencia v databázach je:", options: ["Indexovanie tabuliek", "Odvodzovanie citlivých informácií z dovolených dotazov", "Importovanie dát", "Optimalizácia dotazov"], correct: 1, exp: "Napr. máš prístup k menu a oddeleniu → odvodíš plat (priemerné platy oddelení sú verejné)." },
+  { topic: "4.7", q: "ACID vlastnosti v DB znamenajú:", options: ["Authentication, Confidentiality, Integrity, Durability", "Atomicity, Consistency, Isolation, Durability", "Access, Control, Identity, Domain", "Audit, Configuration, Indexing, Deployment"], correct: 1, exp: "Garancia integrity transakcií: celá/žiadna, konzistentná, izolovaná, trvalá." },
+  { topic: "4.7", q: "Najlepšia obrana pred SQL injection je:", options: ["Filtrovanie blacklistom", "Prepared statements (parametrizované dotazy)", "Zmena portu DB", "Vypnutie SQL"], correct: 1, exp: "Prepared statement oddelí SQL kód od dát – vstup nemôže byť interpretovaný ako kód." },
+  { topic: "4.7", q: "RBAC v databáze znamená:", options: ["Random Block Access Control", "Role-Based Access Control", "Read-Block Access Counter", "Restricted Backup Access"], correct: 1, exp: "Práva sú priradené rolám (admin, editor, viewer), používateľom roly." },
+  { topic: "4.7", q: "Tokenizácia citlivých dát znamená:", options: ["Hashovanie hesiel", "Nahradenie citlivej hodnoty náhodným tokenom s mapovaním v bezpečnom úložisku", "Pridelenie OAuth tokenu", "Šifrovanie celej DB"], correct: 1, exp: "Bežne pri platobných kartách (PCI-DSS) – v DB je len token, skutočné číslo je v tokenizačnom trezore." },
+
+  // 4.8 Siete
+  { topic: "4.8", q: "Aký je rozdiel medzi switchom a routerom?", options: ["Switch pracuje na L3, router na L2", "Switch pracuje na L2 (MAC), router na L3 (IP)", "Nie je medzi nimi rozdiel", "Switch je vždy rýchlejší"], correct: 1, exp: "Switch prepája v LAN podľa MAC. Router prepája rôzne siete podľa IP." },
+  { topic: "4.8", q: "ARP spoofing umožňuje útočníkovi:", options: ["Zaplniť pamäť", "Presmerovať komunikáciu cez seba (MITM)", "Resetnúť router", "Vyradiť server"], correct: 1, exp: "Falošné ARP odpovede priradia útočníkovu MAC k IP gateway. Obeť posiela všetko cez útočníka." },
+  { topic: "4.8", q: "SYN flood útok cieli na:", options: ["DNS", "Vyčerpanie zdrojov servera pri TCP handshake", "Šírku pásma", "DHCP server"], correct: 1, exp: "Útočník posiela SYN, server alokuje polootvorené spojenia. Bez ACK sa hromadia → server padne." },
+  { topic: "4.8", q: "SYN cookies sú obranou pred:", options: ["ARP spoofing", "SYN flood", "DNS poisoning", "XSS"], correct: 1, exp: "Server negeneruje stav pre polootvorené spojenia. Cookie sa overí pri ACK." },
+  { topic: "4.8", q: "Stateful firewall na rozdiel od stateless:", options: ["Je vždy rýchlejší", "Sleduje stav spojení (session table)", "Pracuje len na L3", "Nepotrebuje pravidlá"], correct: 1, exp: "Rozumie kontextu – nový vs. existujúci paket. Pracuje na L3+L4." },
+  { topic: "4.8", q: "WAF (Web Application Firewall) pracuje na vrstve:", options: ["Sieťovej (L3)", "Transportnej (L4)", "Aplikačnej (L7)", "Fyzickej (L1)"], correct: 2, exp: "Analyzuje HTTP/HTTPS premávku, detekuje XSS, SQLi, path traversal. Príklad: ModSecurity, Cloudflare WAF." },
+  { topic: "4.8", q: "DMZ je:", options: ["Bezpečnostná zóna medzi internetom a internou sieťou", "Typ šifrovania", "Sieťový protokol", "Databázový server"], correct: 0, exp: "DMZ = medzizóna pre verejné servery (web, mail), oddelená dvoma firewallmi od internej siete." },
+  { topic: "4.8", q: "DNSSEC chráni pred:", options: ["DDoS", "DNS cache poisoning", "Pomalým DNS", "Stratou DNS záznamov"], correct: 1, exp: "Pridáva digitálne podpisy k DNS záznamom. Reťaz dôvery od root." },
+  { topic: "4.8", q: "HTTPS používa štandardne port:", options: ["80", "443", "22", "21"], correct: 1, exp: "HTTPS = HTTP cez TLS/SSL, port 443/TCP. Bežné HTTP je na 80." },
+  { topic: "4.8", q: "SSH nahrádza:", options: ["FTP", "Telnet (nebezpečný plaintext protokol)", "HTTP", "SMTP"], correct: 1, exp: "Telnet posielal heslá v plaintexte. SSH všetko šifruje a poskytuje aj integritu cez MAC." },
+  { topic: "4.8", q: "WPA3 vylepšuje oproti WPA2:", options: ["Pridáva SAE proti offline brute-force a forward secrecy", "Používa WEP", "Vypína šifrovanie", "Zrušil 802.1X"], correct: 0, exp: "SAE (Simultaneous Authentication of Equals) nahrádza zraniteľný PSK handshake." },
+  { topic: "4.8", q: "IEEE 802.1X sa používa na:", options: ["Šifrovanie disku", "Port-based autentifikáciu zariadenia voči RADIUS serveru", "DNS rezolúciu", "VPN tunelovanie"], correct: 1, exp: "Pred povolením prístupu do siete musí zariadenie autentifikovať cez EAP voči RADIUS." },
+  { topic: "4.8", q: "Honeypot slúži na:", options: ["Šifrovanie dát", "Lákanie útočníkov do izolovaného falošného systému", "Skladovanie hesiel", "Rýchlejšie pripojenie"], correct: 1, exp: "Návnada, ktorá vyzerá ako zraniteľný server. Pomáha študovať techniky útočníkov." },
+  { topic: "4.8", q: "Signature-based IDS:", options: ["Detekuje len známe útoky podľa vzorov", "Detekuje len neznáme útoky", "Šifruje pakety", "Blokuje porty"], correct: 0, exp: "Rýchle pre známe hrozby, ale nezachytí zero-day. Anomaly-based je doplnok." },
+
+  // 4.9 Web
+  { topic: "4.9", q: "Stored XSS znamená, že:", options: ["Skript je v URL", "Skript je uložený na serveri (napr. v DB)", "Skript je v DOM", "Skript je v cookie"], correct: 1, exp: "Útočník vloží JS do komentára. Pri každom načítaní stránky sa kód vykoná v prehliadači obete." },
+  { topic: "4.9", q: "CSRF útok zneužíva:", options: ["Chyby v databáze", "Automaticky pridávané cookies pri cross-site requeste", "Slabé heslá", "Buffer overflow"], correct: 1, exp: "Prehliadač obete automaticky pošle session cookie. Obrana: CSRF tokeny + SameSite cookies." },
+  { topic: "4.9", q: "Clickjacking využíva:", options: ["Slabé heslá", "Priehľadný iframe nad falošným UI", "SQL injection", "Buffer overflow"], correct: 1, exp: "Legitímna stránka je vložená do priehľadného iframe; používateľ klikne na 'video', ale klik prejde na 'odoslať peniaze'." },
+  { topic: "4.9", q: "SSRF útok núti server, aby:", options: ["Zlyhal", "Posielal HTTP request na adresu určenú útočníkom", "Reštartoval sa", "Vymazal logy"], correct: 1, exp: "Útočník zadá interné URL (localhost, cloud metadata 169.254.169.254) → server ich navštívi za neho." },
+  { topic: "4.9", q: "XXE útok zneužíva:", options: ["XML parser spracúvajúci externé entity", "HTTP hlavičky", "Cookies", "DNS"], correct: 0, exp: "<!ENTITY xxe SYSTEM 'file:///etc/passwd'> → server vráti obsah súboru. Obrana: vypnúť externé entity." },
+  { topic: "4.9", q: "IDOR znamená:", options: ["Insecure Direct Object Reference", "Internal Domain Object Resolver", "Identity Database Output Record", "Internet Direct Object Routing"], correct: 0, exp: "Útočník zmení ID v URL (/account?id=123 → 124) a vidí cudzí účet, lebo aplikácia neoveruje autorizáciu." },
+  { topic: "4.9", q: "Path traversal používa:", options: ["SQL queries", "Reťazce ako ../ na únik z povoleného adresára", "HTTPS", "Cookies"], correct: 1, exp: "?file=../../../../etc/passwd → server vráti systémový súbor. Obrana: kanonizácia ciest, chroot." },
+  { topic: "4.9", q: "HttpOnly cookies sú:", options: ["Cookies dostupné len cez HTTP, nie HTTPS", "Cookies nedostupné z JavaScriptu (ochrana pred krádežou cez XSS)", "Cookies bez expirácie", "Cookies len pre admin"], correct: 1, exp: "Aj keď útočník vloží JS cez XSS, nevie prečítať HttpOnly cookie (napr. session cookie)." },
+  { topic: "4.9", q: "HSTS slúži na:", options: ["Vynútenie HTTPS pre danú doménu", "Skenovanie portov", "Hashovanie hesiel", "Bezpečnosť kapacít"], correct: 0, exp: "Strict-Transport-Security hlavička: prehliadač si zapamätá, že má používať HTTPS. Chráni pred SSL strippingom." },
+  { topic: "4.9", q: "SameSite cookie atribút chráni pred:", options: ["XSS", "CSRF", "SQL injection", "Buffer overflow"], correct: 1, exp: "SameSite=Strict/Lax zabráni prehliadaču posielať cookie pri cross-site requestoch." },
+  { topic: "4.9", q: "Same-Origin Policy hovorí, že:", options: ["JS môže pristupovať k zdrojom z akéhokoľvek origin", "JS môže pristupovať len k zdrojom z rovnakého origin", "Všetky stránky sa správajú rovnako", "Cookies sú zdieľané medzi stránkami"], correct: 1, exp: "Origin = schema + doména + port. Bez SOP by zlá stránka mohla čítať tvoju Gmail schránku." },
+  { topic: "4.9", q: "CORS slúži na:", options: ["Šifrovanie", "Kontrolované povolenie cross-origin requestov cez Access-Control hlavičky", "DNS resolúciu", "Logging"], correct: 1, exp: "Access-Control-Allow-Origin hlavička servera povolí výnimky zo SOP." },
+  { topic: "4.9", q: "Patent chráni:", options: ["Značku", "Technický vynález (cca 20 rokov)", "Autorské dielo", "Doménové meno"], correct: 1, exp: "Patent = ochrana procesu, stroja, výrobku. Copyright = dielo. Trademark = značka." },
+  { topic: "4.9", q: "DRM systémy:", options: ["Detekujú malware", "Chránia digitálny obsah pred neoprávneným kopírovaním", "Spravujú DNS", "Šifrujú e-maily"], correct: 1, exp: "Šifrovanie obsahu + autentifikácia licencie + riadenie prístupu (počet prehratí, viazanosť na zariadenie)." },
+
+  // 4.10 Forenzná
+  { topic: "4.10", q: "Aké sú fázy forenznej analýzy?", options: ["Plánovanie, vykonanie, ukončenie", "Collection, Examination, Analysis, Reporting", "Identifikácia, autentifikácia, autorizácia", "Prevencia, detekcia, odozva"], correct: 1, exp: "Collection (zber so zachovaním integrity), Examination (extrakcia relevantného), Analysis (časová os), Reporting." },
+  { topic: "4.10", q: "Chain of custody znamená:", options: ["Zoznam hesiel", "Nepretržitá dokumentácia, kto kedy s čím manipuloval s dôkazmi", "Reťaz certifikátov", "Sieťový reťazec"], correct: 1, exp: "Bez chain of custody nie sú dôkazy použiteľné v súdnom konaní. Súčasťou sú hashe, podpisy, časové pečiatky." },
+  { topic: "4.10", q: "Prchavé dáta (volatile) zahŕňajú:", options: ["Súbory na disku", "RAM, bežiace procesy, sieťové pripojenia", "Záložné súbory", "Logy v archíve"], correct: 1, exp: "Order of volatility – pri forenze zachytávame najprv najprchavejšie (RAM dump pred vypnutím)." },
+  { topic: "4.10", q: "Slack space je:", options: ["Komunikačný kanál", "Nevyužitý priestor medzi koncom súboru a koncom alokačného bloku", "Časť siete", "RAM cache"], correct: 1, exp: "Môže obsahovať zvyšky starších súborov – potenciálny zdroj forenzných dôkazov." },
+  { topic: "4.10", q: "Locardov princíp výmeny hovorí, že:", options: ["Bezpečnosť nesmie závisieť od utajenia algoritmu", "Každý kontakt zanecháva stopu", "Najslabší článok určuje bezpečnosť", "Heslá musia byť unikátne"], correct: 1, exp: "Útočník vždy zanechá stopu – logy, časové pečiatky, sieťovú aktivitu, artefakty v RAM. Forenzný analytik ich hľadá." },
+  { topic: "4.10", q: "Aký je rozdiel medzi live a dead forensics?", options: ["Žiadny", "Live = bežiaci systém (RAM, kľúče), Dead = vypnutý systém (bitová kópia disku)", "Live je v noci, dead cez deň", "Live = pre živé bytosti"], correct: 1, exp: "Live zachytí prchavé dáta, ale mení stav. Dead je reprodukovateľná, ale stratí RAM a často aj kľúče." },
+  { topic: "4.10", q: "Anti-forensics zahŕňa:", options: ["Inštaláciu antivírusu", "Techniky na sťaženie forenznej analýzy (wiping, šifrovanie, timestomping)", "Forenzné nástroje", "Zálohovanie"], correct: 1, exp: "Útočník čistí stopy: bezpečné mazanie, šifrovanie, obfuskácia, manipulácia časových pečiatok, steganografia." },
+];
+
+const FLASHCARDS = [
+  { topic: "4.1", q: "Vysvetli CIA triádu a uveď nástroje pre každý princíp.", a: "<strong>CIA triáda</strong> = 3 základné ciele počítačovej bezpečnosti:<br><br><strong>Confidentiality (Dôvernosť)</strong> – informácie dostupné len autorizovaným osobám. Nástroje: šifrovanie (AES, RSA), autentifikácia, ACL.<br><br><strong>Integrity (Integrita)</strong> – dáta sa nemenia neoprávnene. Nástroje: hash funkcie (SHA-256), digitálne podpisy, MAC, zálohy.<br><br><strong>Availability (Dostupnosť)</strong> – systém dostupný v čase potreby. Nástroje: redundancia, load balancing, UPS, ochrana pred DoS." },
+  { topic: "4.1", q: "Čo je STRIDE a aké hrozby pokrýva?", a: "<strong>STRIDE</strong> – framework Microsoft na kategorizáciu hrozieb:<br><br><ul><li><strong>S</strong>poofing – maskovanie identity → autentifikácia</li><li><strong>T</strong>ampering – modifikácia dát → hashe, podpisy</li><li><strong>R</strong>epudiation – popretie akcie → audit logy</li><li><strong>I</strong>nformation Disclosure – únik dát → šifrovanie</li><li><strong>D</strong>oS – nedostupnosť → redundancia, rate limiting</li><li><strong>E</strong>levation of Privilege → least privilege, sandbox</li></ul>" },
+  { topic: "4.1", q: "Vysvetli princíp Defense in Depth a Least Privilege.", a: "<strong>Defense in Depth</strong> – viacero vrstiev obrany (firewall + IDS + šifrovanie + audit). Aj keď útočník prelomí jednu vrstvu, ďalšie ho zastavia. Žiadna jediná obrana nie je dokonalá.<br><br><strong>Least Privilege</strong> – každý subjekt má len také práva, ktoré nevyhnutne potrebuje. Príklad: aplikačný DB účet nemá DROP, web server beží pod neprivilegovaným účtom." },
+  { topic: "4.1", q: "Vysvetli Kerckhoffsov princíp.", a: "<strong>Kerckhoffsov princíp</strong>: bezpečnosť kryptografického systému nesmie závisieť od utajenia algoritmu, len od utajenia kľúča.<br><br>Algoritmus môže byť verejne známy a recenzovaný komunitou – preto AES, RSA sú otvorené štandardy. Naopak, 'security through obscurity' (vlastné neverejné šifry) zlyháva." },
+  { topic: "4.1", q: "Aké sú fázy modelovania hrozieb?", a: "1. <strong>Identifikácia aktív</strong> – čo chrániť (dáta, služby).<br>2. <strong>Definícia cieľov CIA</strong> – aké úrovne potrebujeme.<br>3. <strong>Návrh architektúry</strong> – komponenty a vzťahy.<br>4. <strong>Bezpečnostný profil</strong> – dátové toky, vstupy/výstupy.<br>5. <strong>Identifikácia hrozieb (STRIDE)</strong>.<br>6. <strong>Dokumentácia rizík</strong>.<br>7. <strong>Ohodnotenie a prioritizácia</strong>." },
+
+  { topic: "4.2", q: "Vysvetli rozdiel medzi symetrickým a asymetrickým šifrovaním a kedy ich kombinovať.", a: "<strong>Symetrické</strong>: jeden kľúč (šifruje aj dešifruje), ~100 000× rýchle (AES, DES). Problém: distribúcia kľúča.<br><br><strong>Asymetrické</strong>: pár kľúčov (verejný + súkromný), pomalé, nepotrebuje vopred dohodnutý kľúč (RSA, ECC, Diffie-Hellman).<br><br><strong>Kombinácia</strong> (napr. TLS): asymetricky sa bezpečne vymení symetrický session key, ďalej sa komunikuje symetricky pre rýchlosť." },
+  { topic: "4.2", q: "Vysvetli módy blokových šifier ECB, CBC, CTR, GCM.", a: "<strong>ECB</strong> – každý blok samostatne. NEBEZPEČNÝ – rovnaké bloky → rovnaký ciphertext (vzory viditeľné).<br><br><strong>CBC</strong> – blok XOR s predchádzajúcim ciphertextom pred šifrovaním. Potrebuje IV. Sekvenčný.<br><br><strong>CTR</strong> – šifruje sa počítadlo, XOR s plaintextom. Paralelizovateľný.<br><br><strong>GCM</strong> – CTR + autentifikácia (AEAD). Štandard v TLS 1.3 – dôvernosť aj integrita." },
+  { topic: "4.2", q: "Ako funguje digitálny podpis krok po kroku?", a: "<strong>Podpisovanie:</strong><br>1. Odosielateľ vypočíta hash správy (SHA-256).<br>2. Hash zašifruje <em>svojím súkromným kľúčom</em> → vznikne podpis.<br>3. Pošle správu + podpis + certifikát.<br><br><strong>Overenie:</strong><br>4. Príjemca dešifruje podpis <em>verejným kľúčom odosielateľa</em> → získa pôvodný hash.<br>5. Sám vypočíta hash z prijatej správy.<br>6. Porovná oba hashe – ak sa zhodujú, správa je autentická a nemenená." },
+  { topic: "4.2", q: "Ako funguje Diffie-Hellman výmena kľúčov?", a: "<strong>Diffie-Hellman</strong> umožní dohodnúť spoločný kľúč cez nezabezpečený kanál:<br><br>1. Strany sa verejne dohodnú na prvočísle <em>p</em> a generátore <em>g</em>.<br>2. Alica si zvolí tajné <em>a</em>, vypočíta <em>A = g<sup>a</sup> mod p</em>, pošle.<br>3. Bob si zvolí tajné <em>b</em>, vypočíta <em>B = g<sup>b</sup> mod p</em>, pošle.<br>4. Alica: <em>K = B<sup>a</sup> mod p</em>; Bob: <em>K = A<sup>b</sup> mod p</em> → rovnaký <em>K</em>.<br><br>Útočník vidí <em>g, p, A, B</em>, ale problém diskrétneho logaritmu znemožní odvodiť <em>a, b</em>." },
+  { topic: "4.2", q: "Čo je Perfect Forward Secrecy a prečo je dôležitá?", a: "<strong>PFS</strong> = kompromitácia dlhodobého súkromného kľúča neumožní dešifrovať staré relácie.<br><br>Pre každú reláciu sa generuje <strong>ephemeral DH kľúč</strong> (DHE/ECDHE), ktorý sa po ukončení zahodí.<br><br><strong>Prečo to záleží:</strong> aj keby útočník zachytávané HTTPS pakety dnes a o 5 rokov získa serverov súkromný kľúč, staré relácie nevie dešifrovať. Štandard v TLS 1.3." },
+  { topic: "4.2", q: "Ako funguje certifikát verejného kľúča?", a: "<strong>Certifikát</strong> = digitálny dokument, ktorý viaže verejný kľúč k identite.<br><br>Obsahuje:<br>• Verejný kľúč subjektu<br>• Identifikačné údaje (doména, organizácia)<br>• Dátum platnosti<br>• Podpis CA jej súkromným kľúčom<br><br><strong>Overenie:</strong> klient overí podpis verejným kľúčom CA, ktorému dôveruje. Ak je platný, verí, že verejný kľúč naozaj patrí subjektu. Chráni pred MITM." },
+  { topic: "4.2", q: "Ako sa bezpečne ukladajú heslá v databáze?", a: "<strong>Nikdy plaintext.</strong> Štandard:<br><br>1. Pri registrácii sa vygeneruje <strong>unikátny salt</strong> (náhodný reťazec).<br>2. Heslo sa skombinuje so saltom a prejde cez <strong>pomalú hashovaciu funkciu</strong> (bcrypt, Argon2, scrypt, PBKDF2).<br>3. Uloží sa hash + salt.<br>4. (Voliteľne) <strong>Pepper</strong> – globálny tajný kľúč mimo DB.<br><br>Doplnky: rate limiting, account lockout, MFA. Pri prihlásení sa zadané heslo zahashuje rovnako a porovná s uloženým." },
+
+  { topic: "4.3", q: "Vysvetli rozdiel medzi autentifikáciou a autorizáciou na príklade.", a: "<strong>Autentifikácia</strong> = overenie identity ('kto si').<br><strong>Autorizácia</strong> = kontrola práv ('čo môžeš').<br><br><strong>Príklad – vstup do firmy:</strong><br>• Karta priložená k čítačke – systém overí, že karta je tvoja → <em>autentifikácia</em>.<br>• Systém pozrie, na ktoré poschodia máš povolenie. Na 2. áno, do serverovne nie → <em>autorizácia</em>.<br><br><strong>Príklad – internet banking:</strong><br>• Heslo + SMS kód = autentifikácia.<br>• Môžeš vidieť svoj zostatok, ale nemôžeš vidieť účet niekoho iného = autorizácia." },
+  { topic: "4.3", q: "Aké sú 4 spôsoby overenia identity a aké majú slabiny?", a: "1. <strong>Niečo, čo viem</strong> (heslo, PIN) – najlacnejšie, ale dá sa uhádnuť/ukradnúť.<br>2. <strong>Niečo, čo mám</strong> (token, eID, mobil s autentifikátorom) – dá sa stratiť/sfalšovať.<br>3. <strong>Niečo, čo som</strong> (statická biometria: odtlačok, dúhovka) – nedá sa zmeniť pri kompromitácii, false positives/negatives.<br>4. <strong>Niečo, čo robím</strong> (dynamická biometria: hlas, podpis) – menej spoľahlivá.<br><br><strong>MFA</strong> = kombinácia ≥2 faktorov z rôznych kategórií." },
+  { topic: "4.3", q: "Aké útoky cielia na autentifikáciu heslom a aká je obrana?", a: "<ul><li><strong>Offline slovníkový</strong> – útočník ukradne hashe a porovnáva s heslami → salt + bcrypt.</li><li><strong>Brute force na účet</strong> → account lockout, rate limiting.</li><li><strong>Útok populárneho hesla</strong> (jedno heslo na veľa účtov) → blacklist bežných hesiel.</li><li><strong>Cielené hádanie</strong> (sociálne inžinierstvo) → školenia, MFA.</li><li><strong>Prevzatie pracovnej stanice</strong> → auto-lockout.</li><li><strong>Phishing</strong> → MFA, FIDO2.</li><li><strong>Recyklácia hesla</strong> → password manager.</li></ul>" },
+  { topic: "4.3", q: "Aký je rozdiel medzi SSO, SAML, OAuth a Kerberos?", a: "<strong>SSO (Single Sign-On)</strong> – princíp: prihlás sa raz, používaj viacero aplikácií.<br><br><strong>SAML</strong> – XML-založený protokol pre enterprise SSO. Identity Provider (IdP) vydá tvrdenie (assertion), ktoré služby akceptujú.<br><br><strong>OAuth 2.0</strong> – autorizačný framework. Vydá access token aplikácii bez znalosti hesla ('Prihlásiť sa cez Google').<br><br><strong>OpenID Connect</strong> – autentifikačná nadstavba nad OAuth.<br><br><strong>Kerberos</strong> – ticketing systém s KDC, symetrická kryptografia. Hlavná aplikácia: Microsoft Active Directory." },
+  { topic: "4.3", q: "Vysvetli FIDO2/WebAuthn.", a: "<strong>FIDO2 / WebAuthn</strong> = moderný štandard pre <strong>passwordless</strong> autentifikáciu.<br><br><strong>Registrácia:</strong> zariadenie (YubiKey, telefón s biometriou) vygeneruje pár kľúčov. Verejný putuje na server, súkromný zostáva v zariadení (chránený TPM/Secure Enclave).<br><br><strong>Prihlásenie:</strong> server pošle náhodnú výzvu, zariadenie ju podpíše súkromným kľúčom (po overení používateľa cez biometriu/PIN). Server overí podpis verejným kľúčom.<br><br><strong>Výhoda:</strong> heslo nie je potrebné, odolné voči phishingu (podpis je viazaný na origin domény)." },
+
+  { topic: "4.4", q: "Aký je rozdiel medzi DAC, MAC, RBAC a ABAC?", a: "<strong>DAC (Discretionary)</strong> – vlastník objektu rozhoduje, kto má prístup. UNIX súborové práva, Windows ACL.<br><br><strong>MAC (Mandatory)</strong> – systém vynucuje podľa bezpečnostných labelov, používateľ nemôže delegovať. Vojenské systémy, SELinux.<br><br><strong>RBAC (Role-Based)</strong> – práva sa priraďujú rolám (admin, editor), používateľom roly. Najpoužívanejší v podnikovom prostredí.<br><br><strong>ABAC (Attribute-Based)</strong> – pravidlá vyhodnocujú atribúty (kto, čo, kedy, odkiaľ). Príklad: 'Lekár môže čítať záznam, ak je v rovnakej nemocnici a počas pracovných hodín.'" },
+  { topic: "4.4", q: "Vysvetli Bell-LaPadula model a jeho pravidlá.", a: "<strong>Bell-LaPadula (BLP)</strong> – model pre <strong>dôvernosť</strong>, vojenské systémy. Hierarchické úrovne: Top Secret > Secret > Confidential > Restricted > Unclassified.<br><br><strong>Pravidlá:</strong><br>• <strong>Simple Security – No Read Up</strong>: subjekt nemôže čítať vyššiu úroveň.<br>• <strong>Star Property – No Write Down</strong>: subjekt nemôže zapisovať na nižšiu úroveň (zabráni leak).<br>• <strong>Strong Star</strong>: ani čítanie, ani zápis mimo svojej úrovne.<br><br><strong>Limitácia:</strong> ak Top Secret subjekt spustí nedôveryhodný kód z nízkej úrovne, kód má jeho práva." },
+  { topic: "4.4", q: "Vysvetli BIBA model a porovnaj s BLP.", a: "<strong>BIBA</strong> – model pre <strong>integritu</strong> (opak BLP). Subjekty a objekty majú úrovne integrity.<br><br><strong>Pravidlá:</strong><br>• <strong>No Read Down</strong> – dôveryhodný subjekt nečíta z menej dôveryhodných zdrojov (aby sa neznečistil).<br>• <strong>No Write Up</strong> – menej dôveryhodný subjekt nezapisuje k dôveryhodnejším.<br>• <strong>Invocation Property</strong> – subjekt nemôže invokovať vyššiu úroveň.<br><br><strong>Použitie:</strong> zdravotníctvo, financie, výroba.<br><strong>Vs. BLP:</strong> BLP chráni pred leak nadol, BIBA chráni pred poškodením zdola." },
+  { topic: "4.4", q: "Čo je referenčný monitor a aké má vlastnosti?", a: "<strong>Referenčný monitor</strong> = centrálny bezpečnostný komponent OS, ktorý overuje <em>každý</em> prístup k objektom.<br><br><strong>3 axiómy:</strong><br>• <strong>Complete mediation (úplnosť)</strong> – nedá sa obísť, kontroluje všetky prístupy.<br>• <strong>Tamperproof (izolovanosť)</strong> – sám nemôže byť modifikovaný.<br>• <strong>Verifiable (overiteľnosť)</strong> – dostatočne jednoduchý, aby sa dal formálne overiť.<br><br>Vedie aj <strong>audit log</strong> pre nepopierateľnosť. Implementuje sa ako súčasť OS jadra." },
+  { topic: "4.4", q: "Čo je TOCTOU zraniteľnosť?", a: "<strong>TOCTOU (Time Of Check To Time Of Use)</strong> = race condition pri prístupe k zdroju.<br><br><strong>Príklad:</strong><br>1. Program overí (check): 'patrí súbor /tmp/x používateľovi Janko?' – áno.<br>2. Útočník medzi check a use vymení /tmp/x za symlink na /etc/shadow.<br>3. Program ho otvorí (use) → otvorí privilegovaný systémový súbor.<br><br><strong>Obrana:</strong> atomické operácie (openat() s O_NOFOLLOW), použitie file descriptora namiesto cesty, mutex." },
+
+  { topic: "4.5", q: "Vysvetli rozdiel medzi vírusom, červom a trójskym koňom.", a: "<strong>Vírus</strong> – parazitický kód, ktorý sa pripája k existujúcim súborom. <em>Vyžaduje akciu používateľa</em> (spustenie infikovaného programu).<br><br><strong>Červ (Worm)</strong> – samostatný program. Šíri sa <em>sám</em> cez sieť, aktívne hľadá zraniteľné systémy (príklad: WannaCry, Conficker).<br><br><strong>Trójsky kôň</strong> – zdanlivo užitočný program so skrytým škodlivým kódom. Používateľ ho <em>dobrovoľne</em> nainštaluje (myslí si, že je legitímny).<br><br><strong>Spoločné:</strong> všetky môžu doručiť rôzny payload – ransomware, keylogger, backdoor." },
+  { topic: "4.5", q: "Vysvetli buffer overflow útok krok po kroku a obranu.", a: "<strong>Princíp:</strong><br>1. Programátor alokuje buffer (napr. 256 B) bez kontroly veľkosti vstupu.<br>2. Útočník pošle vstup > 256 B.<br>3. Prebytočné dáta prepíšu susednú pamäť, vrátane <strong>návratovej adresy</strong> funkcie.<br>4. Útočník navrhne vstup tak, aby návratová adresa ukazovala na ním podsunutý kód (<strong>shellcode</strong>).<br>5. Pri návrate funkcie sa shellcode vykoná s právami procesu.<br><br><strong>Obrana:</strong><br>• Bezpečné funkcie (strncpy, snprintf).<br>• Jazyky s manažovanou pamäťou (Java, Python, Rust).<br>• <strong>ASLR</strong> (náhodné umiestnenie stacku).<br>• <strong>DEP/NX</strong> (dáta nie sú vykonateľné).<br>• <strong>Stack canaries</strong> – kontrolné hodnoty.<br>• Fuzzing pri vývoji.<br>• Princíp minimálnych práv." },
+  { topic: "4.5", q: "Vysvetli typy XSS útokov a obrany.", a: "<strong>Stored XSS</strong> – kód uložený na serveri (v DB), vykoná sa pri každom načítaní (komentár na blogu).<br><br><strong>Reflected XSS</strong> – kód v URL parametri; obeť klikne na podvodný link, server ho 'odrazí' späť bez escapingu.<br><br><strong>DOM-based XSS</strong> – manipulácia s DOM na strane klienta bez kontaktu so serverom.<br><br><strong>Dôsledky:</strong> krádež cookies, hijacking session, phishing, defacement.<br><br><strong>Obrana:</strong><br>• <strong>Escape výstupu</strong> (HTML, JS, URL kontexty).<br>• <strong>Sanitizácia vstupov</strong>.<br>• <strong>Content Security Policy (CSP)</strong>.<br>• <strong>HttpOnly cookies</strong> (nedostupné z JS).<br>• Moderné frameworky (React) automaticky escapujú." },
+  { topic: "4.5", q: "Ako sa predchádza SQL injection?", a: "<strong>SQL Injection</strong> = útok cez neošetrený vstup, ktorý sa stane súčasťou SQL dotazu.<br><br><strong>Príklad zraniteľného kódu:</strong> SELECT * FROM users WHERE name = '$input'. Útočník zadá: ' OR '1'='1 → vráti všetky riadky.<br><br><strong>Obrana:</strong><br>1. <strong>Prepared statements</strong> (parametrizované dotazy) – SQL kód oddelený od dát, vstup nie je interpretovaný ako kód.<br>2. <strong>ORM</strong> – generuje bezpečné dotazy automaticky.<br>3. <strong>Validácia vstupu</strong> (whitelist, typ, regex).<br>4. <strong>Least privilege</strong> – DB účet aplikácie nemá DROP, GRANT.<br>5. <strong>WAF</strong> ako doplnková ochrana." },
+  { topic: "4.5", q: "Čo je sandbox a ako funguje?", a: "<strong>Sandbox</strong> = izolované prostredie pre spustenie kódu s obmedzenými právami.<br><br><strong>Princíp:</strong> kód vidí len kontrolovanú množinu zdrojov (virtuálny disk, pamäť, sieť). Nemôže ovplyvniť okolitý systém. Pri ukončení sa stav zmaže.<br><br><strong>Použitie:</strong><br>• Prehliadače – každá karta v samostatnom sandboxe.<br>• Mobilné OS (iOS, Android) – každá app v sandboxe.<br>• Analýza neznámeho malvéru.<br>• Antivírus pri dynamickej analýze.<br><br><strong>Monitorované:</strong> zmeny súborov, registrov, sieťová aktivita, vlákna." },
+  { topic: "4.5", q: "Vysvetli APT a uveď príklady.", a: "<strong>APT (Advanced Persistent Threat)</strong> = sofistikovaný, dlhodobý a cielený útok, často <strong>štátom sponzorovaný</strong>.<br><br><strong>Fázy:</strong><br>1. <strong>Vstup</strong> – cez spear phishing, zero-day, supply chain.<br>2. <strong>Maskovanie</strong> – rootkit, vypnutie logov.<br>3. <strong>Lateral movement</strong> – pohyb v sieti.<br>4. <strong>Persistence</strong> – udržanie prístupu.<br>5. <strong>Exfiltration</strong> – zber a odoslanie dát.<br><br><strong>Príklady:</strong> Stuxnet (Irán, jadrové centrifúgy), SolarWinds (supply chain, US gov), APT28/29 (ruské), Equation Group (NSA)." },
+
+  { topic: "4.6", q: "Vysvetli proces page fault a prečo je pomalý.", a: "<strong>Page fault</strong> = výnimka, keď proces žiada stránku, ktorá nie je v RAM.<br><br><strong>Postup:</strong><br>1. Proces pristupuje k virtuálnej adrese.<br>2. MMU pozrie tabuľku stránok – stránka nie je v RAM → <em>page fault exception</em>.<br>3. OS vyberie obeť (algoritmus napr. LRU) – ktorú stránku z RAM vyhodiť.<br>4. Ak je obeť modifikovaná, zapíše sa na disk (swap).<br>5. OS načíta požadovanú stránku z disku do RAM.<br>6. Aktualizuje tabuľku stránok.<br>7. Vráti sa k pôvodnej inštrukcii.<br><br><strong>Prečo pomalé:</strong> prístup na disk je rádovo pomalší ako RAM (HDD ~10 ms, SSD ~0.1 ms, RAM ~100 ns). Pri thrashingu (časté swapovanie) výkon padá." },
+  { topic: "4.6", q: "Čo je TPM a aké má funkcie?", a: "<strong>TPM (Trusted Platform Module)</strong> = hardvérový čip na základnej doske pre kryptografické operácie.<br><br><strong>Funkcie:</strong><br>• Generuje a uchováva kľúče <em>mimo dosahu OS</em> – ani malware s root právami ich nevie vyčítať.<br>• <strong>Measured Boot</strong> – pri štarte počíta hashe komponentov (BIOS, bootloader, kernel) a ukladá ich do PCR registrov.<br>• Slúži ako kotva dôvery pre <strong>BitLocker, LUKS, FileVault</strong> – kľúč pre šifrovanie disku je v TPM a vydaný len ak systém je v správnom stave.<br>• Náhodný generátor čísel.<br><br>Ak útočník vymení bootloader, hashe sa nezhodnú, TPM kľúč nevydá → disk zostane šifrovaný." },
+  { topic: "4.6", q: "Aké sú typy privilege escalation a obrany?", a: "<strong>Privilege escalation</strong> = získanie vyšších práv, než boli pridelené.<br><br><strong>Vertikálna</strong>: obyčajný používateľ → root/admin.<br><strong>Horizontálna</strong>: prístup k inému účtu s rovnakými právami.<br><br><strong>Mechanizmy:</strong><br>• <strong>setuid/setgid</strong> v UNIXe – program beží s právami vlastníka, nie volajúceho. Nesprávne použitie = veľká diera.<br>• <strong>sudo</strong> – kontrolované zvýšenie práv (/etc/sudoers).<br>• <strong>UAC</strong> vo Windows.<br>• <strong>Kernel exploits</strong> – zraniteľnosti v kerneli.<br><br><strong>Obrana:</strong> aktualizácie, audit setuid programov, minimum sudo oprávnení, hardening." },
+
+  { topic: "4.7", q: "Vysvetli inferenciu v DB a ako sa proti nej brániť.", a: "<strong>Inferencia</strong> = útočník odvodzuje citlivé informácie z dovolených dotazov.<br><br><strong>Príklad:</strong> používateľ má prístup k menu a oddeleniu, nie k platu. Vie však, že priemerné platy oddelení sú zverejnené → môže odvodiť plat konkrétneho šéfa s presnosťou na percentá.<br><br><strong>Obrana:</strong><br>• <strong>Rozdelenie tabuliek</strong> – citlivé stĺpce do samostatnej tabuľky s prísnejšími právami.<br>• <strong>Pohľady (views)</strong> – virtuálne tabuľky skrývajúce stĺpce/riadky.<br>• <strong>Detekcia inferencie</strong> – analýza sérií dotazov, zamietnutie podozrivých.<br>• <strong>K-anonymita</strong> – výsledky sa vracajú len pre skupiny ≥ k osôb.<br>• <strong>Diferenciálna privacy</strong> – pridávanie šumu do agregátov." },
+  { topic: "4.7", q: "Aké sú ACID vlastnosti databáz?", a: "<strong>ACID</strong> = garancie transakcií v relačných DB:<br><br>• <strong>Atomicity (Atomickosť)</strong> – transakcia sa vykoná celá alebo vôbec (žiadne čiastočné zmeny).<br>• <strong>Consistency (Konzistencia)</strong> – DB pred aj po transakcii spĺňa všetky integritné obmedzenia (FK, CHECK, unique).<br>• <strong>Isolation (Izolácia)</strong> – paralelné transakcie sa navzájom neovplyvňujú (úrovne: READ COMMITTED, REPEATABLE READ, SERIALIZABLE).<br>• <strong>Durability (Trvácnosť)</strong> – po commit-e zmeny pretrvajú aj pri výpadku napájania." },
+  { topic: "4.7", q: "Aké bezpečnostné opatrenia použiť pri návrhu DB?", a: "1. <strong>Silná autentifikácia + MFA</strong>.<br>2. <strong>RBAC, princíp minimálnych práv</strong> – aplikačný účet nemá DROP.<br>3. <strong>Šifrovanie at rest aj in transit</strong> (TLS, TDE).<br>4. <strong>Pravidelné zálohy + testovanie obnovy</strong>.<br>5. <strong>Audit log a monitoring</strong> podozrivých dotazov.<br>6. <strong>Prepared statements / ORM</strong> – proti SQL injection.<br>7. <strong>Segmentácia siete</strong> – DB v internej sieti.<br>8. <strong>Hashovanie hesiel</strong> (bcrypt) + salt.<br>9. <strong>Data masking, tokenizácia</strong> pre testovacie prostredia.<br>10. <strong>Penetračné testy</strong>." },
+
+  { topic: "4.8", q: "Vysvetli ARP spoofing a obranu.", a: "<strong>ARP spoofing</strong> = útočník posiela falošné ARP odpovede a presmerováva komunikáciu cez seba.<br><br><strong>Princíp:</strong><br>1. ARP prekladá IP → MAC v LAN.<br>2. Útočník pošle ARP odpoveď: 'IP gateway 192.168.1.1 má MAC <em>moju</em>'.<br>3. Obeť uverí, posiela všetko cez útočníka (MITM).<br>4. Útočník odpočúva, modifikuje, prerušuje (DoS).<br><br><strong>Obrana:</strong><br>• Statické ARP záznamy pre kritické zariadenia.<br>• <strong>Dynamic ARP Inspection (DAI)</strong> na switchoch.<br>• <strong>ARPwatch, IDS</strong> – detekcia.<br>• <strong>Šifrovanie (HTTPS, VPN)</strong> – aj keď útok prebehne, dáta sú nečitateľné.<br>• <strong>IEEE 802.1X</strong> – autentifikácia zariadení." },
+  { topic: "4.8", q: "Vysvetli SYN flood a SYN cookies.", a: "<strong>SYN Flood</strong> – DoS útok zneužívajúci 3-way handshake:<br>1. Útočník pošle veľa SYN paketov.<br>2. Server odpovedá SYN-ACK a alokuje pamäť pre polootvorené spojenie.<br>3. Útočník nepošle ACK → spojenia visia, server vyčerpá zdroje.<br><br><strong>SYN cookies</strong> – obrana:<br>1. Server <em>nevytvára</em> stav pre prichádzajúce SYN.<br>2. Namiesto toho zakóduje stav do SEQ čísla v SYN-ACK (kryptografický cookie).<br>3. Pri ACK overí cookie – legitímny klient ho vie spätne odvodiť, útočník nie.<br>4. Spojenie sa vytvorí len pre legitímnych klientov.<br><br>Doplnky: skrátenie timeoutu, firewall, IDS, rate limiting." },
+  { topic: "4.8", q: "Aký je rozdiel medzi typmi firewallov?", a: "<strong>Packet Filter (Stateless)</strong> – pravidlá podľa IP/portov/protokolu, paket po pakete, bez kontextu. L3. Rýchly.<br><br><strong>Stateful</strong> – sleduje stav spojení v session table. Vie odlíšiť nový vs. existujúci paket. L3+L4. Bezpečnejší, ale náročnejší.<br><br><strong>Application-level (Proxy, WAF)</strong> – L7. Rozumie protokolu (HTTP, SMTP), analyzuje obsah. Môže blokovať XSS, SQLi.<br><br><strong>Politiky:</strong><br>• <em>Whitelist (default deny)</em> – povolíme len známe; bezpečnejšie.<br>• <em>Blacklist</em> – zakážeme známe zlé; menej bezpečné.<br><br>Akcie: Accept / Drop (silent) / Reject (s informáciou)." },
+  { topic: "4.8", q: "Vysvetli DNSSEC.", a: "<strong>DNSSEC</strong> pridáva digitálne podpisy k DNS záznamom – chráni pred DNS cache poisoning.<br><br><strong>Princíp:</strong><br>1. Každá doména má pár kľúčov (ZSK – Zone Signing Key, KSK – Key Signing Key).<br>2. DNS záznamy sú podpísané privátnym kľúčom (RRSIG záznam).<br>3. Verejný kľúč (DNSKEY) je publikovaný cez DNS.<br>4. <strong>Rodičovská doména</strong> obsahuje DS záznam (hash verejného kľúča potomka) – tým ho 'podpíše'.<br>5. Vzniká <strong>reťaz dôvery</strong> od root domény ('.') nadol.<br>6. Klient overí podpis verejným kľúčom → istota, že záznam je autentický." },
+  { topic: "4.8", q: "Vysvetli rozdiel medzi WPA2 a WPA3.", a: "<strong>WPA2 (2004)</strong> – AES-CCMP, PSK (pre-shared key) alebo Enterprise (802.1X + RADIUS). Zraniteľný voči KRACK útoku (2017) a offline brute-force pri slabom hesle.<br><br><strong>WPA3 (2018)</strong> – kľúčové vylepšenia:<br>• <strong>SAE (Simultaneous Authentication of Equals)</strong> nahrádza PSK handshake – odolný voči offline brute-force.<br>• <strong>Forward Secrecy</strong> – každá relácia má unikátny kľúč.<br>• Lepšia ochrana otvorených sietí (Opportunistic Wireless Encryption).<br>• Povinné Management Frame Protection.<br>• Vyššie sily šifrovania (192-bit pre Enterprise)." },
+  { topic: "4.8", q: "Aké sú typy IDS a aké metódy detekcie používajú?", a: "<strong>Typy podľa umiestnenia:</strong><br>• <strong>HIDS (Host-based)</strong> – beží na hostovi, sleduje logy, syscally, integritu súborov (OSSEC).<br>• <strong>NIDS (Network-based)</strong> – sleduje sieťovú premávku (Snort, Suricata).<br><br><strong>Typy podľa reakcie:</strong><br>• <strong>Pasívny IDS</strong> – len alert.<br>• <strong>Aktívny / IPS</strong> – aj blokuje.<br><br><strong>Metódy detekcie:</strong><br>• <strong>Signature-based</strong> – známe vzory útokov. Rýchle, nezachytí zero-day.<br>• <strong>Anomaly-based</strong> – učí sa baseline normálneho správania a detekuje odchýlky. Zachytí nové útoky, ale viac falošných poplachov.<br><br>Komponenty: senzory → analyzátory → manažér + UI." },
+
+  { topic: "4.9", q: "Čo je OWASP Top 10 a aké hrozby pokrýva?", a: "<strong>OWASP Top 10</strong> = zoznam 10 najkritickejších rizík pre webové aplikácie. Verzia 2021:<br><br>1. <strong>Broken Access Control</strong> (IDOR, path traversal)<br>2. <strong>Cryptographic Failures</strong> (slabé šifrovanie, plaintext)<br>3. <strong>Injection</strong> (SQLi, NoSQLi, command injection)<br>4. <strong>Insecure Design</strong> (chyby v dizajne)<br>5. <strong>Security Misconfiguration</strong> (default heslá, otvorené porty)<br>6. <strong>Vulnerable Components</strong> (staré knižnice s CVE)<br>7. <strong>Identification & Authentication Failures</strong><br>8. <strong>Software & Data Integrity Failures</strong> (neoverené update)<br>9. <strong>Security Logging & Monitoring Failures</strong><br>10. <strong>SSRF (Server-Side Request Forgery)</strong>" },
+  { topic: "4.9", q: "Vysvetli SSRF, XXE, IDOR a Path Traversal.", a: "<strong>SSRF (Server-Side Request Forgery)</strong> – útočník donúti server poslať request na adresu, ktorú určí (localhost, AWS metadata 169.254.169.254).<br><br><strong>XXE (XML External Entity)</strong> – zneužitie XML parsera, ktorý spracúva externé entity. <em>&lt;!ENTITY xxe SYSTEM 'file:///etc/passwd'&gt;</em> → server vráti súbor.<br><br><strong>IDOR (Insecure Direct Object Reference)</strong> – zmeniť /account?id=123 na 124 a vidieť cudzí účet. Aplikácia neoveruje autorizáciu.<br><br><strong>Path Traversal</strong> – ../../ v URL/parametri pre prístup mimo povoleného adresára. ?file=../../etc/passwd.<br><br><strong>Obrana:</strong> whitelist domén, kanonizácia ciest, kontrola autorizácie, vypnutie externých entít." },
+  { topic: "4.9", q: "Vysvetli CSRF útok a obranu.", a: "<strong>CSRF (Cross-Site Request Forgery)</strong> = útočník zneužije prihlásenú session obete na vykonanie nechcenej akcie.<br><br><strong>Postup:</strong><br>1. Obeť je prihlásená na bank.com (má session cookie).<br>2. Navštívi škodlivý web s &lt;img src='bank.com/transfer?to=attacker&amount=1000'&gt; alebo skrytým formulárom.<br>3. Prehliadač automaticky pripojí session cookie → server vykoná prevod, lebo si myslí, že to chce obeť.<br><br><strong>Obrana:</strong><br>• <strong>CSRF tokeny</strong> – server vygeneruje unikátny token pre každý formulár, kontroluje pri submit.<br>• <strong>SameSite cookies</strong> – prehliadač nepošle cookie pri cross-site requeste.<br>• Kontrola <strong>Origin/Referer</strong> hlavičiek.<br>• Vyžadovať <strong>re-autentifikáciu</strong> pri citlivých akciách." },
+  { topic: "4.9", q: "Vysvetli Same-Origin Policy a CORS.", a: "<strong>Same-Origin Policy (SOP)</strong> = základný bezpečnostný mechanizmus prehliadača. JavaScript načítaný z origin A <em>nesmie</em> pristupovať k zdrojom z origin B.<br><br>Origin = <strong>schema + doména + port</strong>. https://a.com:443 a http://a.com:80 sú rôzne origins.<br><br>Bez SOP by JS na zlej stránke vedel čítať tvoju otvorenú Gmail záložku.<br><br><strong>CORS (Cross-Origin Resource Sharing)</strong> = mechanizmus, ktorý kontrolovane <em>povolí výnimky</em> zo SOP.<br><br>Server pošle hlavičku <em>Access-Control-Allow-Origin: https://allowed.com</em>. Prehliadač potom dovolí JS z allowed.com prístup. <br><br>Pre 'unsafe' metódy (POST, PUT) prehliadač najprv pošle <strong>preflight OPTIONS</strong>. Zlé nastavenie CORS (napr. * s credentials) je častá zraniteľnosť." },
+  { topic: "4.9", q: "Aké sú dôležité HTTP bezpečnostné hlavičky?", a: "• <strong>HSTS</strong> (Strict-Transport-Security) – vynucuje HTTPS pre danú doménu, chráni pred SSL strippingom.<br>• <strong>CSP</strong> (Content-Security-Policy) – obmedzuje, odkiaľ sa môžu načítavať skripty/štýly. Veľmi efektívne proti XSS.<br>• <strong>X-Frame-Options: DENY/SAMEORIGIN</strong> – zabraňuje vloženiu stránky do iframe (clickjacking). Alebo CSP <em>frame-ancestors</em>.<br>• <strong>X-Content-Type-Options: nosniff</strong> – zabraňuje MIME sniffingu.<br>• <strong>Referrer-Policy</strong> – kontroluje, čo sa posiela v Referer hlavičke.<br>• <strong>Permissions-Policy</strong> – obmedzuje prístup k API (kamera, mikrofón).<br><br>Cookies: <strong>HttpOnly, Secure, SameSite</strong>." },
+  { topic: "4.9", q: "Vysvetli phishing a obranu.", a: "<strong>Phishing</strong> = sociálne inžinierstvo, útočník sa vydáva za dôveryhodnú entitu (banka, kuriér, IT support) cez e-mail/SMS/web.<br><br><strong>Typy:</strong><br>• <strong>Bulk phishing</strong> – plošný spam.<br>• <strong>Spear phishing</strong> – cielený útok na konkrétnu osobu.<br>• <strong>Whaling</strong> – cieľom je CEO/VIP.<br>• <strong>Smishing</strong> – cez SMS.<br>• <strong>Vishing</strong> – cez telefonický hovor.<br><br><strong>Techniky:</strong> skrátené URL (bit.ly), IDN homograf útoky (Unicode), kópie legitímnych stránok.<br><br><strong>Obrana:</strong><br>• <strong>SPF, DKIM, DMARC</strong> – overovanie e-mailov.<br>• E-mailové filtre, sandbox pre prílohy.<br>• <strong>Školenia používateľov</strong> – najdôležitejšie.<br>• MFA, FIDO2 (odolné voči phishingu).<br>• Kontrola URL pred kliknutím." },
+  { topic: "4.9", q: "Vysvetli rozdiel medzi patentom, copyrightom a trademarkom.", a: "<strong>Patent</strong> – chráni <em>technický vynález</em> (proces, stroj, výrobok). Platnosť: cca 20 rokov. Porušenie: neoprávnená výroba/použitie/predaj.<br><br><strong>Copyright (Autorské právo)</strong> – chráni <em>hmatateľné vyjadrenie originálneho diela</em> (kniha, kód, hudba, film). Nie myšlienku samotnú. Platnosť: život autora + ~70 rokov.<br><br><strong>Trademark (Ochranná známka)</strong> – chráni <em>značku, logo, meno</em>, ktoré identifikujú zdroj tovaru/služby. Platnosť: kým sa používa a obnovuje.<br><br><strong>Príklad – nový typ vysávača:</strong><br>• Patent na mechanizmus.<br>• Trademark na obchodný názov a logo.<br>• Copyright na reklamný film, manuál." },
+
+  { topic: "4.10", q: "Aké sú fázy forenznej analýzy?", a: "<strong>1. Collection (Zber)</strong><br>Identifikácia, označenie a zber dát so zachovaním integrity. Použitie write blockerov, master + working copy, hashe pred a po (SHA-256).<br><br><strong>2. Examination (Skúmanie)</strong><br>Filtrovanie relevantných informácií z veľkého množstva dát. Dekompresia, identifikácia známych súborov (NSRL hash DB), hľadanie reťazcov, metadata. Nástroje: EnCase, FTK, Autopsy, Volatility (RAM).<br><br><strong>3. Analysis (Analýza)</strong><br>Štúdium dát, zostavenie časovej osi. Korelácia logov, sieťovej premávky, aplikačných dát. Identifikácia útočníka.<br><br><strong>4. Reporting</strong><br>Dokumentácia pre technické aj netechnické publikum. Vysvetlenie metód, dôkazov, alternatívnych vysvetlení. Použiteľné v súdnom konaní." },
+  { topic: "4.10", q: "Čo je chain of custody a prečo je dôležitý?", a: "<strong>Chain of custody (reťaz dôkazov)</strong> = nepretržitá dokumentácia, kto, kedy a s čím manipuloval s digitálnymi dôkazmi.<br><br><strong>Obsahuje:</strong><br>• Identifikáciu dôkazu (popis, sériové číslo, hash).<br>• Časové pečiatky.<br>• Mená a podpisy zaobchádzajúcich osôb.<br>• Účel každej manipulácie.<br>• Spôsob uchovávania a transportu.<br><br><strong>Prečo:</strong><br>• Bez chain of custody <em>nie sú dôkazy použiteľné v súdnom konaní</em>.<br>• Zabezpečuje, že dôkaz nebol pozmenený.<br>• Reprodukovateľnosť – iný analytik musí dospieť k rovnakému záveru." },
+  { topic: "4.10", q: "Aký je rozdiel medzi prchavými a neprchavými dátami?", a: "<strong>Prchavé (volatile) dáta</strong> – strácajú sa po vypnutí systému, treba zachytiť ako prvé:<br>• Obsah RAM (vrátane šifrovacích kľúčov!)<br>• Bežiace procesy, otvorené súbory<br>• Sieťové pripojenia a porty<br>• Login sessions, history shell príkazov<br>• Slack space, voľné miesto (čiastočne)<br><br><strong>Neprchavé (non-volatile) dáta</strong> – pretrvávajú aj po vypnutí:<br>• Konfiguračné súbory, logy<br>• Dokumenty, databázy, e-maily<br>• Swap súbory, hibernačné súbory<br>• Dump súbory<br><br><strong>Order of volatility</strong> = princíp, podľa ktorého zachytávame najprv najprchavejšie dáta. Pri zlyhaní – RAM dump pred vypnutím." },
+  { topic: "4.10", q: "Čo je Locardov princíp a ako sa aplikuje vo forenze?", a: "<strong>Locardov princíp výmeny</strong> – klasický kriminalistický princíp: 'Každý kontakt zanecháva stopu.'<br><br><strong>Aplikácia v digitálnom svete:</strong><br>Útočník vždy zanechá nejakú digitálnu stopu, aj keď sa pokúša ju skryť:<br>• Logy systému, sieťovej aktivity<br>• Časové pečiatky súborov (MAC times)<br>• Artefakty v RAM<br>• Slack space, voľné miesto na disku<br>• Cache prehliadača, history<br>• Záznamy v ARP/DNS cache<br>• Záznamy poskytovateľa pripojenia (ISP)<br><br>Úlohou forenzného analytika je tieto stopy nájsť, korelovať a interpretovať." },
+  { topic: "4.10", q: "Aký je rozdiel medzi live a dead forensics?", a: "<strong>Live forensics</strong> – analýza <em>bežiaceho</em> systému.<br>• <strong>Výhoda:</strong> zachytíme prchavé dáta – RAM, bežiace procesy, sieťové pripojenia, šifrovacie kľúče v pamäti.<br>• <strong>Riziko:</strong> každá akcia mení stav systému, môžeme znehodnotiť dôkaz.<br>• <strong>Použitie:</strong> šifrovaný disk (potrebujeme kľúč z RAM), aktívny incident.<br><br><strong>Dead forensics (post-mortem)</strong> – analýza po vypnutí systému, bitová kópia disku.<br>• <strong>Výhoda:</strong> dôkaz je nemenný a reprodukovateľný.<br>• <strong>Nevýhoda:</strong> stratíme RAM, sieťové pripojenia, šifrovacie kľúče (ak je disk šifrovaný a nezachytili sme kľúč, dáta sú nedostupné).<br><br>V praxi sa kombinujú – najprv live (RAM dump), potom shutdown a dead." },
+  { topic: "4.10", q: "Čo je anti-forensics a aké techniky používa?", a: "<strong>Anti-forensics</strong> = techniky, ktoré útočník používa na sťaženie alebo znemožnenie forenznej analýzy.<br><br><strong>Príklady:</strong><br>• <strong>Wiping</strong> – bezpečné mazanie súborov (viacnásobné prepisovanie náhodnými dátami, sdelete, shred).<br>• <strong>Šifrovanie</strong> dát a komunikácie (VeraCrypt, Signal).<br>• <strong>Timestomping</strong> – manipulácia časových pečiatok súborov.<br>• <strong>Obfuskácia kódu, packing</strong> malvéru (UPX, Themida).<br>• <strong>Steganografia</strong> – skrytie informácií v obrázkoch, audio.<br>• <strong>Mazanie logov</strong>, manipulácia s /var/log, wtmp, utmp.<br>• <strong>Living off the land</strong> – použitie len legitímnych nástrojov OS.<br>• <strong>Anti-VM/anti-sandbox</strong> kontroly v malvéri.<br><br>Forenzný analytik musí byť schopný tieto techniky detekovať a obísť." },
+];
+
+// ====== STATE ======
+let currentMode = 'quiz';
+let currentTopic = 'all';
+let filteredQuestions = [];
+let filteredCards = [];
+let currentQuizIdx = 0;
+let quizCorrect = 0;
+let quizWrong = 0;
+let quizAnswered = false;
+let currentCardIdx = 0;
+let seenCards = new Set();
+let isFlipped = false;
+
+// ====== INIT ======
+function init() {
+  filterChanged();
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.getElementById('quizView').style.display = mode === 'quiz' ? 'block' : 'none';
+  document.getElementById('flashView').style.display = mode === 'flashcard' ? 'block' : 'none';
+  document.getElementById('quizStats').style.display = mode === 'quiz' ? 'flex' : 'none';
+  document.getElementById('flashStats').style.display = mode === 'flashcard' ? 'flex' : 'none';
+  filterChanged();
+}
+
+function filterChanged() {
+  currentTopic = document.getElementById('topicSelect').value;
+  if (currentMode === 'quiz') {
+    filteredQuestions = (currentTopic === 'all' ? QUIZ_QUESTIONS : QUIZ_QUESTIONS.filter(q => q.topic === currentTopic));
+    shuffleArray(filteredQuestions);
+    currentQuizIdx = 0;
+    quizCorrect = 0;
+    quizWrong = 0;
+    quizAnswered = false;
+    showQuestion();
+  } else {
+    filteredCards = (currentTopic === 'all' ? FLASHCARDS : FLASHCARDS.filter(c => c.topic === currentTopic));
+    currentCardIdx = 0;
+    seenCards = new Set();
+    isFlipped = false;
+    document.getElementById('flashcard').classList.remove('flipped');
+    showCard();
+  }
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function getTopicLabel(t) {
+  const labels = {
+    "4.1": "4.1 Základné princípy",
+    "4.2": "4.2 Kryptografia",
+    "4.3": "4.3 Identifikácia a autentifikácia",
+    "4.4": "4.4 Kontrola prístupu a modely",
+    "4.5": "4.5 Škodlivý kód a programová bezpečnosť",
+    "4.6": "4.6 Bezpečnosť OS",
+    "4.7": "4.7 Bezpečnosť databáz",
+    "4.8": "4.8 Sieťová bezpečnosť",
+    "4.9": "4.9 Webová bezpečnosť",
+    "4.10": "4.10 Forenzná analýza",
+  };
+  return labels[t] || t;
+}
+
+// ====== QUIZ ======
+function showQuestion() {
+  if (filteredQuestions.length === 0) {
+    document.getElementById('qText').textContent = "Žiadne otázky pre tento okruh.";
+    return;
+  }
+  if (currentQuizIdx >= filteredQuestions.length) {
+    document.getElementById('qTopic').textContent = '';
+    document.getElementById('qText').innerHTML = `<strong>Hotovo! 🎉</strong><br><br>Správne: ${quizCorrect}/${filteredQuestions.length} (${Math.round(100*quizCorrect/filteredQuestions.length)}%)<br><br>Klikni na 'Filter okruhu' alebo prepni mód.`;
+    document.getElementById('qOptions').innerHTML = '';
+    document.getElementById('nextBtn').classList.remove('show');
+    document.getElementById('qFeedback').classList.remove('show');
+    return;
+  }
+
+  const q = filteredQuestions[currentQuizIdx];
+  document.getElementById('qTopic').textContent = getTopicLabel(q.topic);
+  document.getElementById('qText').textContent = q.q;
+  const optionsHtml = q.options.map((opt, i) => {
+    const letter = String.fromCharCode(65 + i);
+    return `<button class="option" onclick="checkAnswer(${i})"><span class="option-letter">${letter}</span>${escapeHtml(opt)}</button>`;
+  }).join('');
+  document.getElementById('qOptions').innerHTML = optionsHtml;
+  document.getElementById('qFeedback').classList.remove('show');
+  document.getElementById('nextBtn').classList.remove('show');
+  quizAnswered = false;
+  updateQuizStats();
+}
+
+function checkAnswer(chosen) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = filteredQuestions[currentQuizIdx];
+  const options = document.querySelectorAll('.option');
+  options.forEach((opt, i) => {
+    opt.classList.add('disabled');
+    if (i === q.correct) opt.classList.add('correct');
+    else if (i === chosen) opt.classList.add('wrong');
+  });
+  const isCorrect = chosen === q.correct;
+  if (isCorrect) quizCorrect++;
+  else quizWrong++;
+  const feedback = document.getElementById('qFeedback');
+  feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'wrong');
+  feedback.innerHTML = (isCorrect ? '✅ <strong>Správne!</strong>' : '❌ <strong>Nesprávne.</strong>') + '<br><br>' + q.exp;
+  document.getElementById('nextBtn').classList.add('show');
+  updateQuizStats();
+}
+
+function nextQuestion() {
+  currentQuizIdx++;
+  showQuestion();
+}
+
+function updateQuizStats() {
+  document.getElementById('qNum').textContent = Math.min(currentQuizIdx + 1, filteredQuestions.length) + '/' + filteredQuestions.length;
+  document.getElementById('qCorrect').textContent = quizCorrect;
+  document.getElementById('qWrong').textContent = quizWrong;
+  const total = quizCorrect + quizWrong;
+  document.getElementById('qPct').textContent = total > 0 ? Math.round(100 * quizCorrect / total) + '%' : '0%';
+}
+
+// ====== FLASHCARDS ======
+function showCard() {
+  if (filteredCards.length === 0) {
+    document.getElementById('cardQuestion').textContent = "Žiadne karty pre tento okruh.";
+    document.getElementById('cardAnswer').textContent = "";
+    return;
+  }
+  const c = filteredCards[currentCardIdx];
+  document.getElementById('cardTopic').textContent = getTopicLabel(c.topic);
+  document.getElementById('cardTopicBack').textContent = getTopicLabel(c.topic);
+  document.getElementById('cardQuestion').textContent = c.q;
+  document.getElementById('cardAnswer').innerHTML = c.a;
+  seenCards.add(currentCardIdx);
+  updateFlashStats();
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped', isFlipped);
+}
+
+function nextCard() {
+  if (filteredCards.length === 0) return;
+  // Pick a random different card
+  let newIdx;
+  if (filteredCards.length === 1) {
+    newIdx = 0;
+  } else {
+    do {
+      newIdx = Math.floor(Math.random() * filteredCards.length);
+    } while (newIdx === currentCardIdx);
+  }
+  currentCardIdx = newIdx;
+  isFlipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  // Small delay for visual effect
+  setTimeout(showCard, 100);
+}
+
+function resetFlashcards() {
+  seenCards.clear();
+  currentCardIdx = 0;
+  isFlipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  showCard();
+}
+
+function updateFlashStats() {
+  document.getElementById('cardNum').textContent = (currentCardIdx + 1) + '/' + filteredCards.length;
+  document.getElementById('cardSeen').textContent = seenCards.size;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+init();
+</script>
+</body>
+</html>
